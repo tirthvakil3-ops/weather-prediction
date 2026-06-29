@@ -1,0 +1,31 @@
+# WeatherGuard AI - Dependencies
+# Core
+flask==3.0.3
+pandas==2.2.2
+numpy==1.26.4
+scipy==1.14.0
+
+# Machine Learning
+scikit-learn==1.5.1
+tensorflow==2.16.1
+joblib==1.4.2
+
+# Data Visualization
+matplotlib==3.9.1
+seaborn==0.13.2
+plotly==5.22.0
+
+# Satellite Data Processing
+h5py==3.11.0
+netCDF4==1.7.1
+
+# API & Web
+requests==2.32.3
+python-dotenv==1.0.1
+apscheduler==3.10.4
+flask-cors==5.0.0
+
+# Utilities
+tqdm==4.66.4
+openpyxl==3.1.5
+python-docx==1.1.2

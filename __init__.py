@@ -1,0 +1,3 @@
+"""
+WeatherGuard AI - Flask Application
+"""

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherGuard AI | Alerts Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .alerts-page { max-width: 900px; margin: 0 auto; padding: 32px; }
+        .alerts-page h2 { margin-bottom: 24px; }
+        .pref-form { background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 24px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 6px; font-weight: 600; }
+        .form-group select, .form-group input { width: 100%; padding: 10px 14px; background: var(--bg-glass); border: 1px solid var(--border-glass); color: var(--text-primary); border-radius: var(--radius-sm); font-family: var(--font-main); font-size: 0.9rem; }
+        .form-group select:focus, .form-group input:focus { outline: none; border-color: var(--accent-blue); }
+        .form-group select option { background: var(--bg-secondary); }
+        .btn-save { background: var(--gradient-primary); color: white; border: none; padding: 12px 32px; border-radius: var(--radius-sm); font-family: var(--font-main); font-weight: 700; cursor: pointer; font-size: 0.95rem; transition: var(--transition); }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow-blue); }
+        .history-table { width: 100%; border-collapse: collapse; }
+        .history-table th, .history-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border-glass); font-size: 0.82rem; }
+        .history-table th { color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; font-size: 0.7rem; }
+        .severity-badge { padding: 3px 10px; border-radius: 12px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+        .severity-badge.yellow { background: rgba(245,158,11,0.15); color: var(--accent-yellow); }
+        .severity-badge.orange { background: rgba(249,115,22,0.15); color: var(--accent-orange); }
+        .severity-badge.red { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+        .severity-badge.green { background: rgba(16,185,129,0.15); color: var(--accent-green); }
+        .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-blue); text-decoration: none; font-size: 0.85rem; margin-bottom: 20px; transition: var(--transition); }
+        .back-link:hover { color: var(--accent-cyan); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-icon">⛈️</span>
+                <div>
+                    <h1>WeatherGuard <span class="accent">AI</span></h1>
+                    <p class="tagline">Alert Preferences & History</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="alerts-page">
+        <a href="/" class="back-link">← Back to Dashboard</a>
+
+        <!-- Preferences Form -->
+        <div class="pref-form">
+            <h2 class="section-title">⚙️ Alert Preferences</h2>
+            <div class="form-group">
+                <label>Your Name</label>
+                <input type="text" id="userName" placeholder="Enter your name" value="Student">
+            </div>
+            <div class="form-group">
+                <label>Preferred City</label>
+                <select id="prefCity">
+                    <option value="Delhi">Delhi</option>
+                    <option value="Mumbai">Mumbai</option>
+                    <option value="Bangalore">Bangalore</option>
+                    <option value="Chennai">Chennai</option>
+                    <option value="Kolkata">Kolkata</option>
+                    <option value="Hyderabad">Hyderabad</option>
+                    <option value="Ahmedabad" selected>Ahmedabad</option>
+                    <option value="Pune">Pune</option>
+                    <option value="Jaipur">Jaipur</option>
+                    <option value="Lucknow">Lucknow</option>
+                </select>
+            </div>
+            <button class="btn-save" onclick="savePreferences()">💾 Save Preferences</button>
+            <p id="saveStatus" style="color: var(--accent-green); font-size: 0.8rem; margin-top: 10px;"></p>
+        </div>
+
+        <!-- Alert History -->
+        <div class="pref-form">
+            <h2 class="section-title">📜 Alert History</h2>
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>City</th>
+                        <th>Category</th>
+                        <th>Severity</th>
+                        <th>Message</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody">
+                    <tr><td colspan="5" style="color: var(--text-muted);">Loading history...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        async function savePreferences() {
+            const name = document.getElementById('userName').value;
+            const city = document.getElementById('prefCity').value;
+            try {
+                const res = await fetch('/api/preferences', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username: name, city: city})
+                });
+                const data = await res.json();
+                document.getElementById('saveStatus').textContent =
+                    `✅ Preferences saved! City: ${data.city}`;
+            } catch(e) {
+                document.getElementById('saveStatus').textContent = '❌ Error saving.';
+            }
+        }
+
+        async function loadHistory() {
+            try {
+                const res = await fetch('/api/alerts/history');
+                const data = await res.json();
+                const tbody = document.getElementById('historyBody');
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">No alerts recorded yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = data.map(a => `
+                    <tr>
+                        <td style="font-family:var(--font-mono);font-size:0.75rem;">${new Date(a.timestamp).toLocaleString('en-IN')}</td>
+                        <td>${a.city}</td>
+                        <td>${a.category}</td>
+                        <td><span class="severity-badge ${a.severity}">${a.severity}</span></td>
+                        <td>${a.message}</td>
+                    </tr>
+                `).join('');
+            } catch(e) {
+                console.error('Error loading history:', e);
+            }
+        }
+
+        loadHistory();
+    </script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="WeatherGuard AI - AI-Powered Real-Time Weather Monitoring and Personalized Alert System for Indian Cities using MOSDAC Satellite Data">
+    <title>WeatherGuard AI | Real-Time Weather Intelligence</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <!-- Leaflet Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
+</head>
+<body>
+    <!-- ============ HEADER ============ -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-icon">⛈️</span>
+                <div>
+                    <h1>WeatherGuard <span class="accent">AI</span></h1>
+                    <p class="tagline">AI-Powered Weather Intelligence • MOSDAC Satellite Data</p>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="city-selector">
+                <label for="citySearchInput">📍 Location:</label>
+                <div style="display:flex; gap: 5px;">
+                    <input type="text" id="citySearchInput" placeholder="Search any city..." value="Ahmedabad" style="background:var(--bg-glass); border:1px solid var(--border-glass); color:var(--text-primary); padding:6px 12px; border-radius:var(--radius-sm); font-family:var(--font-main);">
+                    <button id="searchBtn" class="btn-refresh" title="Search City">🔍 Search</button>
+                    <button id="refreshBtn" class="btn-refresh" title="Refresh Data">🔄 Refresh</button>
+                </div>
+            </div>
+            <div class="last-updated">
+                <span id="lastUpdated">Loading...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============ ALERT BANNER ============ -->
+    <div id="alertBanner" class="alert-banner hidden">
+        <div class="alert-content">
+            <span id="alertEmoji" class="alert-emoji">🟢</span>
+            <span id="alertMessage" class="alert-message">No weather warnings.</span>
+        </div>
+        <button class="alert-dismiss" onclick="dismissAlert()">✕</button>
+    </div>
+
+    <!-- ============ MAIN CONTENT ============ -->
+    <main class="main-content">
+        <!-- ---- ROW 1: Current Weather Cards ---- -->
+        <section class="weather-cards">
+            <div class="card card-temperature" id="cardTemp">
+                <div class="card-icon">🌡️</div>
+                <div class="card-data">
+                    <span class="card-value" id="currentTemp">--</span>
+                    <span class="card-unit">°C</span>
+                </div>
+                <div class="card-label">Temperature</div>
+                <div class="card-sub" id="feelsLike">Feels like --°C</div>
+            </div>
+
+            <div class="card card-humidity">
+                <div class="card-icon">💧</div>
+                <div class="card-data">
+                    <span class="card-value" id="currentHumidity">--</span>
+                    <span class="card-unit">%</span>
+                </div>
+                <div class="card-label">Humidity</div>
+                <div class="card-sub" id="dewPoint">Dew point --°C</div>
+            </div>
+
+            <div class="card card-rain">
+                <div class="card-icon">🌧️</div>
+                <div class="card-data">
+                    <span class="card-value" id="currentRain">--</span>
+                    <span class="card-unit">mm</span>
+                </div>
+                <div class="card-label">Precipitation</div>
+                <div class="card-sub" id="weatherDesc">--</div>
+            </div>
+
+            <div class="card card-wind">
+                <div class="card-icon">💨</div>
+                <div class="card-data">
+                    <span class="card-value" id="currentWind">--</span>
+                    <span class="card-unit">km/h</span>
+                </div>
+                <div class="card-label">Wind Speed</div>
+                <div class="card-sub" id="windGusts">Gusts --km/h</div>
+            </div>
+
+            <div class="card card-pressure">
+                <div class="card-icon">📊</div>
+                <div class="card-data">
+                    <span class="card-value" id="currentPressure">--</span>
+                    <span class="card-unit">hPa</span>
+                </div>
+                <div class="card-label">Pressure</div>
+                <div class="card-sub" id="cloudCover">Clouds --%</div>
+            </div>
+
+            <div class="card card-ai" id="cardAI">
+                <div class="card-icon">🤖</div>
+                <div class="card-data">
+                    <span class="card-value" id="aiStatus">--</span>
+                </div>
+                <div class="card-label">AI Risk Level</div>
+                <div class="card-sub" id="aiConfidence">Model Status</div>
+            </div>
+        </section>
+
+        <!-- ---- ROW 2: Charts + Map ---- -->
+        <section class="charts-section">
+            <div class="chart-container">
+                <h2 class="section-title">📈 7-Day Temperature Forecast</h2>
+                <canvas id="tempChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h2 class="section-title">🌧️ 7-Day Rainfall Forecast</h2>
+                <canvas id="rainChart"></canvas>
+            </div>
+        </section>
+
+        <section class="map-alerts-section">
+            <!-- Map -->
+            <div class="map-container">
+                <h2 class="section-title">🗺️ India Weather Map</h2>
+                <div id="weatherMap"></div>
+            </div>
+
+            <!-- Alerts Panel -->
+            <div class="alerts-panel">
+                <h2 class="section-title">⚠️ Active Alerts & Recommendations</h2>
+                <div id="alertsList" class="alerts-list">
+                    <div class="alert-item alert-green">
+                        <span class="alert-dot green"></span>
+                        <p>Loading weather data...</p>
+                    </div>
+                </div>
+                <h3 class="rec-title">📋 Recommendations</h3>
+                <ul id="recommendationsList" class="recommendations-list">
+                    <li>Fetching personalized recommendations...</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ---- ROW 3: Hourly Forecast ---- -->
+        <section class="hourly-section">
+            <h2 class="section-title">⏰ 48-Hour Hourly Forecast</h2>
+            <div class="hourly-scroll" id="hourlyScroll">
+                <!-- Populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- ---- ROW 4: 7-Day Daily Forecast ---- -->
+        <section class="daily-section">
+            <h2 class="section-title">📅 7-Day Daily Forecast</h2>
+            <div class="daily-grid" id="dailyGrid">
+                <!-- Populated by JavaScript -->
+            </div>
+        </section>
+    </main>
+
+    <!-- ============ FOOTER ============ -->
+    <footer class="footer">
+        <p>WeatherGuard AI © 2026 | Built by Tirth & Rahul | B.Tech CSE Research Project</p>
+        <p class="footer-sub">Data Sources: Open-Meteo API (ERA5 Reanalysis) • MOSDAC (ISRO) Satellite Data</p>
+    </footer>
+
+    <!-- ============ LOADING OVERLAY ============ -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>Fetching real-time weather data...</p>
+    </div>
+
+    <!-- ============ CHATBOT WIDGET ============ -->
+    <div id="chatWidget" class="chat-widget hidden">
+        <div class="chat-header">
+            <h4>🤖 AI Weather Assistant</h4>
+            <button onclick="document.getElementById('chatWidget').classList.add('hidden')">✕</button>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="chat-message bot">Hello! Ask me about the weather or safety alerts for this location!</div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chatInput" placeholder="Type a question...">
+            <button id="sendChatBtn">Send</button>
+        </div>
+    </div>
+    <button id="chatToggleBtn" class="chat-toggle-btn">💬</button>
+
+    <!-- Custom JS -->
+    <script src="/static/js/dashboard.js?v=2"></script>
+</body>
+</html>
